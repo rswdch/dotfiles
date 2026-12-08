@@ -19,12 +19,10 @@ return {
       -- control auto formatting on save
       format_on_save = {
         enabled = true, -- enable or disable format on save globally
-        allow_filetypes = { -- enable format on save for specified filetypes only
-          "typescript",
-          "javascript",
-        },
         ignore_filetypes = { -- disable format on save for specified filetypes
           "yaml",
+          "typescript", -- handled by the eslint on_attach EslintFixAll autocmd instead
+          "javascript",
         },
       },
       disabled = { -- disable formatting capabilities for the listed language servers
@@ -38,20 +36,25 @@ return {
     },
     -- enable servers that you already have installed without mason
     servers = {
-      -- "pyright"
+      "eslint", -- from global npm (vscode-eslint-language-server); mason.lua is disabled
     },
     -- customize language server configuration passed to `vim.lsp.config`
     -- client specific configuration can also go in `lsp/` in your configuration root (see `:h lsp-config`)
     config = {
       -- ["*"] = { capabilities = {} }, -- modify default LSP client settings such as capabilities
-        eslint = {
-        on_attach = function(_, bufnr)
-          vim.api.nvim_create_autocmd("BufWritePre", {
-            buffer = bufnr,
-            command = "EslintFixAll",
-          })
-        end
-      }
+      eslint = {
+        on_attach = function(client, bufnr)
+          -- overriding on_attach drops lspconfig's :LspEslintFixAll (old :EslintFixAll is gone), so redo it
+          local function fix_all()
+            client:request_sync("workspace/executeCommand", {
+              command = "eslint.applyAllFixes",
+              arguments = { { uri = vim.uri_from_bufnr(bufnr), version = vim.lsp.util.buf_versions[bufnr] } },
+            }, 1000, bufnr)
+          end
+          vim.api.nvim_buf_create_user_command(bufnr, "LspEslintFixAll", fix_all, {})
+          vim.api.nvim_create_autocmd("BufWritePre", { buffer = bufnr, callback = fix_all })
+        end,
+      },
     },
     -- customize how language servers are attached
     handlers = {

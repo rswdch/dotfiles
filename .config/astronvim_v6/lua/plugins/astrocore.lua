@@ -96,7 +96,7 @@ return {
         },
         -- eslint
         ["<Leader>le"] = {
-          ":!npx eslint --fix %<CR>",
+          ":!pnpm lint:fix %<CR>",
           desc = "eslint fix",
         },
         ["<Leader>D"] = {

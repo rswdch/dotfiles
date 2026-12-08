@@ -36,7 +36,7 @@ return {
     },
     -- enable servers that you already have installed without mason
     servers = {
-      "eslint", -- from global npm (vscode-eslint-language-server); mason.lua is disabled
+      -- "pyright"
     },
     -- customize language server configuration passed to `vim.lsp.config`
     -- client specific configuration can also go in `lsp/` in your configuration root (see `:h lsp-config`)

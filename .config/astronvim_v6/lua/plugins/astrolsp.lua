@@ -3,6 +3,14 @@
 -- NOTE: We highly recommend setting up the Lua Language Server (`:LspInstall lua_ls`)
 --       as this provides autocomplete and documentation while editing
 
+-- Who formats TS/JS on save: "eslint" (eslint+prettier, current repos) or "oxfmt" (after repos migrate).
+-- See .claude/ts-formatting-plan.md
+local ts_formatter = "eslint"
+local js_fts = { "typescript", "typescriptreact", "javascript", "javascriptreact" }
+
+local oxfmt_fts = { "json", "jsonc", "yaml", "markdown" }
+if ts_formatter == "oxfmt" then vim.list_extend(oxfmt_fts, js_fts) end
+
 ---@type LazySpec
 return {
   "AstroNvim/astrolsp",
@@ -19,11 +27,9 @@ return {
       -- control auto formatting on save
       format_on_save = {
         enabled = true, -- enable or disable format on save globally
-        ignore_filetypes = { -- disable format on save for specified filetypes
-          "yaml",
-          "typescript", -- handled by the eslint on_attach EslintFixAll autocmd instead
-          "javascript",
-        },
+        -- disable format on save for specified filetypes
+        -- TS/JS are handled by the eslint on_attach autocmd while ts_formatter == "eslint"
+        ignore_filetypes = ts_formatter == "eslint" and js_fts or {},
       },
       disabled = { -- disable formatting capabilities for the listed language servers
         -- disable lua_ls formatting capability if you want to use StyLua to format your lua code
@@ -36,14 +42,17 @@ return {
     },
     -- enable servers that you already have installed without mason
     servers = {
-      -- "pyright"
+      "eslint", -- installed by mason (mason.lua); listed so it is enabled at startup, not after the first FileType
+      "oxfmt", -- project-local node_modules/.bin/oxfmt --lsp, only where oxfmt.config.ts exists
     },
     -- customize language server configuration passed to `vim.lsp.config`
     -- client specific configuration can also go in `lsp/` in your configuration root (see `:h lsp-config`)
     config = {
       -- ["*"] = { capabilities = {} }, -- modify default LSP client settings such as capabilities
+      oxfmt = { filetypes = oxfmt_fts },
       eslint = {
         on_attach = function(client, bufnr)
+          if ts_formatter ~= "eslint" then return end
           -- overriding on_attach drops lspconfig's :LspEslintFixAll (old :EslintFixAll is gone), so redo it
           local function fix_all()
             client:request_sync("workspace/executeCommand", {
